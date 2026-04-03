@@ -1,0 +1,177 @@
+From bf515287aa83df4946c8e9e5b4a1204f74994667 Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?=D0=9B=D0=B5=D0=BE=D0=BD=D0=B8=D0=B4=20=D0=AE=D1=80=D1=8C?=
+ =?UTF-8?q?=D0=B5=D0=B2=20=28Leonid=20Yuriev=29?= <leo@yuriev.ru>
+Date: Fri, 3 Apr 2026 11:03:13 +0300
+Subject: [PATCH] package/libmdbx: new package (library/database).
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+This patch adds libmdbx 0.13.11:
+ - libmdbx is one of the fastest compact embeddable key-value ACID database.
+ - libmdbx has a specific set of properties and capabilities,
+   focused on creating unique lightweight solutions.
+ - libmdbx surpasses the legendary LMDB (Lightning Memory-Mapped Database)
+   in terms of reliability, features and performance.
+ - more information at https://libmdbx.dqdkfa.ru
+
+The 0.13.11 "A7A5" (just as Stable) is bugfix release of the stable branch.
+
+Since 2026 libmdbx project has changed its code development and distribution model.
+Please see https://libmdbx.dqdkfa.ru/release/libmdbx-roadmap-HNY2026-english.pdf
+
+For more information please see [ChangeLog](https://sourcecraft.dev/dqdkfa/libmdbx/browse/ChangeLog.md?rev=stable) in the `stable` branch.
+
+Signed-off-by: Леонид Юрьев (Leonid Yuriev) <leo@yuriev.ru>
+---
+ DEVELOPERS                   |  3 +++
+ package/Config.in            |  1 +
+ package/libmdbx/Config.in    | 47 ++++++++++++++++++++++++++++++++++++
+ package/libmdbx/libmdbx.hash |  6 +++++
+ package/libmdbx/libmdbx.mk   | 41 +++++++++++++++++++++++++++++++
+ 5 files changed, 98 insertions(+)
+ create mode 100644 package/libmdbx/Config.in
+ create mode 100644 package/libmdbx/libmdbx.hash
+ create mode 100644 package/libmdbx/libmdbx.mk
+
+diff --git a/DEVELOPERS b/DEVELOPERS
+index bf0716aadb..263b57c308 100644
+--- a/DEVELOPERS
++++ b/DEVELOPERS
+@@ -1487,6 +1487,9 @@ N:	Leon Anavi <leon.anavi@konsulko.com>
+ F:	board/olimex/a10_olinuxino
+ F:	configs/olimex_a10_olinuxino_lime_defconfig
+ 
++N:	Leonid Yuriev <leo@yuriev.ru>
++F:	package/libmdbx/
++
+ N:	Lionel Flandrin <lionel@svkt.org>
+ F:	package/python-babel/
+ F:	package/python-daemonize/
+diff --git a/package/Config.in b/package/Config.in
+index 2dd477d1c6..30bb5814d2 100644
+--- a/package/Config.in
++++ b/package/Config.in
+@@ -1380,6 +1380,7 @@ menu "Database"
+ 	source "package/kompexsqlite/Config.in"
+ 	source "package/leveldb/Config.in"
+ 	source "package/libgit2/Config.in"
++	source "package/libmdbx/Config.in"
+ 	source "package/libodb/Config.in"
+ 	source "package/libodb-boost/Config.in"
+ 	source "package/libodb-mysql/Config.in"
+diff --git a/package/libmdbx/Config.in b/package/libmdbx/Config.in
+new file mode 100644
+index 0000000000..1c4bc19e54
+--- /dev/null
++++ b/package/libmdbx/Config.in
+@@ -0,0 +1,47 @@
++config BR2_PACKAGE_LIBMDBX
++	bool "libmdbx"
++	depends on BR2_USE_MMU
++	depends on BR2_TOOLCHAIN_HAS_SYNC_4
++	depends on BR2_TOOLCHAIN_HAS_THREADS
++	depends on BR2_TOOLCHAIN_GCC_AT_LEAST_4_4
++	help
++	  One of the fastest compact key-value ACID database
++	  without WAL. libmdbx has a specific set of properties
++	  and capabilities, focused on creating unique lightweight
++	  solutions.
++
++	  libmdbx surpasses the legendary LMDB in terms of
++	  reliability, features and performance. At the end of 2024
++	  libmdbx was chosen by all modern Ethereum nodes
++	  as a storage engine.
++
++	  https://libmdbx.dqdkfa.ru
++
++if BR2_PACKAGE_LIBMDBX
++
++config BR2_PACKAGE_LIBMDBX_TOOLS
++	bool "install tools"
++	help
++	  Install libmdbx tools for checking, dump, restore
++	  and show statistics of databases.
++
++config BR2_PACKAGE_LIBMDBX_CXX
++	bool "C++ API"
++	depends on BR2_INSTALL_LIBSTDCPP
++	depends on BR2_TOOLCHAIN_GCC_AT_LEAST_4_8
++	depends on !BR2_TOOLCHAIN_HAS_GCC_BUG_64735
++	help
++	  Enable modern C++11/14/17/20 API for libmdbx.
++
++comment "libmdbx C++ support needs a toolchain w/ C++11, gcc >= 4.8 w/o bug#64735"
++	depends on !BR2_INSTALL_LIBSTDCPP || \
++		!BR2_TOOLCHAIN_GCC_AT_LEAST_4_8 || \
++		BR2_TOOLCHAIN_HAS_GCC_BUG_64735
++
++endif
++
++comment "libmdbx needs MMU, a toolchain w/ threads, gcc >= 4.4 w/ 4-byte atomics"
++	depends on BR2_USE_MMU
++	depends on !BR2_TOOLCHAIN_HAS_THREADS || \
++		!BR2_TOOLCHAIN_HAS_SYNC_4 || \
++		!BR2_TOOLCHAIN_GCC_AT_LEAST_4_4
+diff --git a/package/libmdbx/libmdbx.hash b/package/libmdbx/libmdbx.hash
+new file mode 100644
+index 0000000000..b584a472e5
+--- /dev/null
++++ b/package/libmdbx/libmdbx.hash
+@@ -0,0 +1,6 @@
++# Hashes from: https://libmdbx.dqdkfa.ru/release/SHA256SUMS
++sha256  0b3c86131147c4e23164fbbda03c120fde36eb4f38896dfa9ef6abc88f75f9c3  libmdbx-amalgamated-0.13.11.tar.xz
++
++# Locally calculated
++sha256  0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594  LICENSE
++sha256  1596e2db4124828fe46a8ad356d5eb03d80ff15ffe93bc4891a383f802ef0c48  NOTICE
+diff --git a/package/libmdbx/libmdbx.mk b/package/libmdbx/libmdbx.mk
+new file mode 100644
+index 0000000000..2ec97ce3ab
+--- /dev/null
++++ b/package/libmdbx/libmdbx.mk
+@@ -0,0 +1,41 @@
++################################################################################
++#
++# libmdbx
++#
++################################################################################
++
++LIBMDBX_VERSION = 0.13.11
++LIBMDBX_SOURCE = libmdbx-amalgamated-$(LIBMDBX_VERSION).tar.xz
++LIBMDBX_SITE = https://libmdbx.dqdkfa.ru/release
++LIBMDBX_SUPPORTS_IN_SOURCE_BUILD = NO
++LIBMDBX_LICENSE = Apache-2.0
++LIBMDBX_LICENSE_FILES = LICENSE NOTICE
++LIBMDBX_STRIP_COMPONENTS = 0
++LIBMDBX_INSTALL_STAGING = YES
++
++# Set CMAKE_BUILD_TYPE to Release to remove -Werror and avoid a build failure
++# with glibc < 2.12
++LIBMDBX_CONF_OPTS = \
++	-DCMAKE_BUILD_TYPE=Release \
++	-DMDBX_INSTALL_MANPAGES=OFF \
++	-DBUILD_FOR_NATIVE_CPU=OFF \
++	-DMDBX_BUILD_CXX=$(if $(BR2_PACKAGE_LIBMDBX_CXX),ON,OFF) \
++	-DMDBX_BUILD_TOOLS=$(if $(BR2_PACKAGE_LIBMDBX_TOOLS),ON,OFF)
++
++ifeq ($(BR2_STATIC_LIBS)$(BR2_SHARED_STATIC_LIBS),y)
++LIBMDBX_CONF_OPTS += -DMDBX_INSTALL_STATIC=ON
++else
++LIBMDBX_CONF_OPTS += -DMDBX_INSTALL_STATIC=OFF
++endif
++
++ifeq ($(BR2_SHARED_LIBS)$(BR2_SHARED_STATIC_LIBS),y)
++LIBMDBX_CONF_OPTS += \
++	-DMDBX_BUILD_SHARED_LIBRARY=ON \
++	-DMDBX_LINK_TOOLS_NONSTATIC=ON
++else
++LIBMDBX_CONF_OPTS += \
++	-DMDBX_BUILD_SHARED_LIBRARY=OFF \
++	-DMDBX_LINK_TOOLS_NONSTATIC=OFF
++endif
++
++$(eval $(cmake-package))
+-- 
+2.53.0
+
